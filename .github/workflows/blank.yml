@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: Ambil Ruffle
+      - name: Ambil Ruffle (emulator Flash) dari npm
         run: |
           set -e
           WORK=$(mktemp -d)
@@ -30,15 +30,21 @@ jobs:
           DEST="$GITHUB_WORKSPACE/app/src/main/assets/www/ruffle"
           mkdir -p "$DEST"
           cp package/*.js package/*.wasm "$DEST"/
-          test -f "$DEST/ruffle.js"
+          ls -la "$DEST"
+          test -f "$DEST/ruffle.js" || { echo "ruffle.js tidak ditemukan"; exit 1; }
+          ls "$DEST"/*.wasm >/dev/null
 
-      - uses: android-actions/setup-android@v3
+      - name: Siapkan Android SDK (terima lisensi otomatis)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
 
-      - name: Build APK
+      - name: Build APK (debug, sudah ter-sign)
         run: gradle assembleDebug --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
